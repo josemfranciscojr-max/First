@@ -21,7 +21,10 @@ pages and a shared list of check-ins.
   browser.
 - Entries are stored in [Upstash Redis](https://upstash.com) via Vercel's
   Marketplace database integration. Locally (with no Redis configured) they
-  fall back to a JSON file in `.data/`, purely for development convenience.
+  fall back to a JSON file in the OS temp directory, purely for development
+  convenience.
+- Optionally, you can also get an email the moment she checks in — see
+  [step 3](#3-get-emailed-when-she-checks-in-optional) below.
 
 ## 1. Run it locally
 
@@ -33,7 +36,8 @@ npm run dev
 ```
 
 Open http://localhost:3000 — try `/checkin` on one tab and `/dashboard` on
-another. No Redis needed locally; entries are saved to `./.data/entries.json`.
+another. No Redis needed locally; entries are saved to a temp file
+automatically.
 
 ## 2. Deploy to Vercel
 
@@ -59,6 +63,32 @@ another. No Redis needed locally; entries are saved to `./.data/entries.json`.
 persist reliably across serverless invocations — you'll want Redis connected
 before relying on it day to day.
 
+## 3. Get emailed when she checks in (optional)
+
+The dashboard already updates live, but if you'd rather get pinged by email
+the instant she sends a check-in:
+
+1. Sign up free at [resend.com](https://resend.com) (no credit card needed
+   for the free tier — 100 emails/day, 3,000/month).
+2. In the Resend dashboard, go to **API Keys → Create API Key** and copy it.
+3. Add these environment variables (locally in `.env`, or in Vercel under
+   **Project Settings → Environment Variables** — redeploy after adding):
+   - `RESEND_API_KEY` — the key from step 2
+   - `NOTIFY_EMAIL` — the address that should receive the notifications
+     (yours)
+4. That's it — leave `NOTIFY_FROM_EMAIL` unset. Resend will send from its
+   shared test address, which by default can only deliver to the email you
+   signed up to Resend with. If you want it sent from your own address (e.g.
+   `checkin@yourdomain.com`) and delivered anywhere, verify a domain under
+   **Domains** in Resend, then set `NOTIFY_FROM_EMAIL` to an address on it.
+
+Every check-in email includes the mood, her note, and anything she flagged
+as something that would help — check-ins that need attention (sad, upset,
+anxious, not feeling well) get a subject line that says so. If email isn't
+configured, or a send ever fails, the check-in itself still always goes
+through and shows up on `/dashboard` — email is a notification layer on top,
+never a dependency.
+
 ## Notes on privacy
 
 - Nothing here is end-to-end encrypted — treat it like a shared notes app
@@ -73,4 +103,5 @@ before relying on it day to day.
 ## Tech stack
 
 Next.js 15 (App Router) · TypeScript · Tailwind CSS · Upstash Redis (via
-`@upstash/redis`) for storage.
+`@upstash/redis`) for storage · [Resend](https://resend.com) for optional
+email notifications.

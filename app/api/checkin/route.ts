@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorized, isConfigured } from "@/lib/auth";
+import { sendCheckinEmail } from "@/lib/email";
 import { addEntry } from "@/lib/store";
 import { MOODS } from "@/lib/moods";
 import { NewEntryInput } from "@/lib/types";
@@ -35,6 +36,14 @@ export async function POST(req: NextRequest) {
       note: body.note,
       needs: Array.isArray(body.needs) ? body.needs.filter((n) => typeof n === "string") : [],
     });
+
+    // Email is optional — a delivery failure shouldn't fail the check-in itself.
+    try {
+      await sendCheckinEmail(entry);
+    } catch (err) {
+      console.error("Failed to send notification email:", err);
+    }
+
     return NextResponse.json({ ok: true, entry });
   } catch (err) {
     console.error("Failed to save check-in:", err);
