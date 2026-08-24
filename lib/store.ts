@@ -30,11 +30,23 @@ async function kvAdd(entry: Entry): Promise<void> {
   await redis.ltrim(LIST_KEY, 0, MAX_ENTRIES - 1);
 }
 
-// ---- Local file backend — used for local development only ----
+// ---- Local file backend — fallback when no Redis is configured ----
+// Serverless platforms like Vercel only allow writes under the OS temp dir
+// (process.cwd() is read-only there), so we use os.tmpdir() rather than a
+// project-relative folder. This keeps the fallback from crashing in
+// production; it's still ephemeral there (wiped between cold starts) and
+// exists purely so the app degrades gracefully — connect Redis for real
+// persistence, see README.
+async function dataFile() {
+  const os = await import("os");
+  const path = await import("path");
+  const dir = path.join(os.tmpdir(), "us-checkin-data");
+  return { dir, file: path.join(dir, "entries.json") };
+}
+
 async function fileGetAll(): Promise<Entry[]> {
   const fs = await import("fs/promises");
-  const path = await import("path");
-  const file = path.join(process.cwd(), ".data", "entries.json");
+  const { file } = await dataFile();
   try {
     const raw = await fs.readFile(file, "utf-8");
     const entries = JSON.parse(raw) as Entry[];
@@ -46,9 +58,7 @@ async function fileGetAll(): Promise<Entry[]> {
 
 async function fileAdd(entry: Entry): Promise<void> {
   const fs = await import("fs/promises");
-  const path = await import("path");
-  const dir = path.join(process.cwd(), ".data");
-  const file = path.join(dir, "entries.json");
+  const { dir, file } = await dataFile();
   await fs.mkdir(dir, { recursive: true });
   const existing = await fileGetAll();
   const next = [entry, ...existing].slice(0, MAX_ENTRIES);

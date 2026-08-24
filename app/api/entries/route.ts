@@ -15,6 +15,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Wrong passcode." }, { status: 401 });
   }
 
-  const entries = await getEntries();
-  return NextResponse.json({ ok: true, entries });
+  try {
+    const entries = await getEntries();
+    return NextResponse.json({ ok: true, entries });
+  } catch (err) {
+    console.error("Failed to load entries:", err);
+    return NextResponse.json({ error: "Couldn't load check-ins — please try again." }, { status: 500 });
+  }
 }

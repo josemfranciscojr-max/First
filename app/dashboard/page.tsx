@@ -2,22 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PasscodeGate from "@/components/PasscodeGate";
+import { verifyPasscode } from "@/lib/authClient";
+import { fetchJson } from "@/lib/fetchJson";
 import { getMood } from "@/lib/moods";
 import { Entry } from "@/lib/types";
-
-async function verify(role: "checkin" | "dashboard", passcode: string): Promise<boolean> {
-  try {
-    const res = await fetch("/api/auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, passcode }),
-    });
-    const data = await res.json();
-    return Boolean(data.ok);
-  } catch {
-    return false;
-  }
-}
 
 function timeAgo(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -66,14 +54,14 @@ function useDashboardData() {
   const [error, setError] = useState("");
 
   const load = useCallback(async (passcode: string) => {
-    try {
-      const res = await fetch("/api/entries", { headers: { "x-passcode": passcode } });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load.");
-      setEntries(data.entries);
+    const res = await fetchJson<{ entries?: Entry[]; error?: string }>("/api/entries", {
+      headers: { "x-passcode": passcode },
+    });
+    if (res.ok && res.data?.entries) {
+      setEntries(res.data.entries);
       setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load.");
+    } else {
+      setError(res.data?.error || res.error || "Failed to load.");
     }
   }, []);
 
@@ -141,7 +129,7 @@ function DashboardView({ passcode }: { passcode: string }) {
 }
 
 export default function DashboardPage() {
-  const verifyDashboard = useCallback((code: string) => verify("dashboard", code), []);
+  const verifyDashboard = useCallback((code: string) => verifyPasscode("dashboard", code), []);
   return (
     <PasscodeGate storageKey="dashboard-passcode" title="Enter your passcode" emoji="🔐" verify={verifyDashboard}>
       {(passcode) => <DashboardView passcode={passcode} />}

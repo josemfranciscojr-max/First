@@ -29,11 +29,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Please choose a mood." }, { status: 400 });
   }
 
-  const entry = await addEntry({
-    mood: body.mood,
-    note: body.note,
-    needs: Array.isArray(body.needs) ? body.needs.filter((n) => typeof n === "string") : [],
-  });
-
-  return NextResponse.json({ ok: true, entry });
+  try {
+    const entry = await addEntry({
+      mood: body.mood,
+      note: body.note,
+      needs: Array.isArray(body.needs) ? body.needs.filter((n) => typeof n === "string") : [],
+    });
+    return NextResponse.json({ ok: true, entry });
+  } catch (err) {
+    console.error("Failed to save check-in:", err);
+    return NextResponse.json({ error: "Couldn't save that — please try again." }, { status: 500 });
+  }
 }

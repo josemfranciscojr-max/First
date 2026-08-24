@@ -2,22 +2,10 @@
 
 import { useCallback, useState } from "react";
 import PasscodeGate from "@/components/PasscodeGate";
+import { verifyPasscode } from "@/lib/authClient";
+import { fetchJson } from "@/lib/fetchJson";
 import { MOODS, NEEDS } from "@/lib/moods";
-import { MoodKey } from "@/lib/types";
-
-async function verify(role: "checkin" | "dashboard", passcode: string): Promise<boolean> {
-  try {
-    const res = await fetch("/api/auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, passcode }),
-    });
-    const data = await res.json();
-    return Boolean(data.ok);
-  } catch {
-    return false;
-  }
-}
+import { Entry, MoodKey } from "@/lib/types";
 
 function CheckInForm({ passcode }: { passcode: string }) {
   const [mood, setMood] = useState<MoodKey | null>(null);
@@ -35,20 +23,17 @@ function CheckInForm({ passcode }: { passcode: string }) {
     if (!mood) return;
     setSending(true);
     setError("");
-    try {
-      const res = await fetch("/api/checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-passcode": passcode },
-        body: JSON.stringify({ mood, note, needs }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+    const res = await fetchJson<{ ok?: boolean; entry?: Entry; error?: string }>("/api/checkin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-passcode": passcode },
+      body: JSON.stringify({ mood, note, needs }),
+    });
+    if (res.ok) {
       setSent(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setSending(false);
+    } else {
+      setError(res.data?.error || res.error || "Something went wrong.");
     }
+    setSending(false);
   }
 
   function sendAnother() {
@@ -144,7 +129,7 @@ function CheckInForm({ passcode }: { passcode: string }) {
 }
 
 export default function CheckInPage() {
-  const verifyCheckin = useCallback((code: string) => verify("checkin", code), []);
+  const verifyCheckin = useCallback((code: string) => verifyPasscode("checkin", code), []);
   return (
     <PasscodeGate storageKey="checkin-passcode" title="Enter your passcode" emoji="🔐" verify={verifyCheckin}>
       {(passcode) => <CheckInForm passcode={passcode} />}
