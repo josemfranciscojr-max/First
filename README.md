@@ -105,16 +105,3 @@ never a dependency.
 Next.js 15 (App Router) · TypeScript · Tailwind CSS · Upstash Redis (via
 `@upstash/redis`) for storage · [Resend](https://resend.com) for optional
 email notifications.
-
-## Bonus page: `/cars` — Car Configurator
-
-This repo also includes an unrelated demo page at **`/cars`**: pick a car
-(iconic sports cars, current Audi Sport models, and current BMW M models),
-then customize its paint, wheels, brake calipers, rear wing, and ride
-height. Every spec sheet (engine, horsepower, torque, 0–60, top speed,
-MSRP) is real data gathered from manufacturer and press sources — car
-silhouettes are original stylized illustrations, not reproductions of any
-manufacturer's design. It needs no environment variables or database and
-deploys automatically with the rest of this Next.js app on Vercel (steps
-above) — just visit `/cars` on the deployed URL. Car data lives in
-`lib/carData.ts` if you want to add or update models.
